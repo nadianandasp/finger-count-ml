@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Model Jari 1 & 2 – Teachable Machine</title>
+</head>
+<body>
+  <h1>Model Jari 1 & 2 – Teachable Machine</h1>
+
+  <!-- Status loading / error -->
+  <p id="status">Memuat model... ⏳</p>
+
+  <!-- Input gambar -->
+  <input id="file-input" type="file" accept="image/*" onchange="loadImage(event)" disabled />
+  <br /><br />
+  <img id="input-image" width="200" />
+
+  <h2>Hasil Prediksi:</h2>
+  <div id="result">Belum ada prediksi</div>
+
+  <!-- CDN TensorFlow.js & Teachable Machine (pastikan kamu sedang ONLINE) -->
+<!-- TensorFlow.js -->
+<script src="https://unpkg.com/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
+
+<!-- Teachable Machine Image -->
+<script src="https://unpkg.com/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+
+<script>
+  const MODEL_URL = "./model/"; // ganti nama, jangan pakai URL
+
+  let model, maxPredictions;
+
+  async function init() {
+    try {
+      if (typeof tmImage === "undefined") {
+        throw new Error("Library tmImage tidak ter-load. Pastikan koneksi internet aktif.");
+      }
+
+      const modelURL = MODEL_URL + "model.json";
+      const metadataURL = MODEL_URL + "metadata.json";
+
+      model = await tmImage.load(modelURL, metadataURL);
+      maxPredictions = model.getTotalClasses();
+
+      document.getElementById("status").textContent =
+        "Model siap ✅ Silakan upload foto.";
+      document.getElementById("file-input").disabled = false;
+    } catch (err) {
+      console.error("Gagal load model:", err);
+      document.getElementById("status").textContent =
+        "Gagal memuat model: " + err.message;
+    }
+  }
+
+  window.addEventListener("load", init);
+
+  function loadImage(event) {
+    const img = document.getElementById("input-image");
+    // pakai window.URL supaya pasti pakai URL bawaan browser
+    img.src = window.URL.createObjectURL(event.target.files[0]);
+    img.onload = () => {
+      predict(img);
+    };
+  }
+
+  async function predict(image) {
+    if (!model) {
+      document.getElementById("result").textContent = "Model belum siap.";
+      return;
+    }
+
+    try {
+      const prediction = await model.predict(image);
+      let text = "";
+      prediction.forEach((p) => {
+        text += `${p.className}: ${(p.probability * 100).toFixed(2)}%<br>`;
+      });
+      document.getElementById("result").innerHTML = text;
+    } catch (err) {
+      console.error("Error saat prediksi:", err);
+      document.getElementById("result").textContent =
+        "Terjadi error saat prediksi: " + err.message;
+    }
+  }
+</script>
+
+
+  </body>
+</html>
